@@ -1,0 +1,3530 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroGrey Web-Browser v1.4.0</title>
+    <style>
+        /* === THEMES & VARIABLES === */
+        :root {
+            /* Default Dark Grey Theme */
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-tertiary: #383838;
+            --border-color: #4a4a4a;
+            --text-primary: #f0f0f0;
+            --text-secondary: #aaaaaa;
+            --accent-color: #5a5a5a;
+            --accent-hover: #7a7a7a;
+            --accent-active: #a0a0a0;
+            --tab-active-bg: #1e1e1e;
+            --tab-inactive-bg: #2d2d2d;
+            --input-bg: #383838;
+            --input-text: #ffffff;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+            --danger-color: #d9534f;
+            --success-color: #5cb85c;
+            --info-color: #5bc0de;
+        }
+
+        /* LIGHT GREY THEME */
+        [data-theme="light-grey"] {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #e5e5e5;
+            --bg-tertiary: #d5d5d5;
+            --border-color: #cccccc;
+            --text-primary: #222222;
+            --text-secondary: #666666;
+            --accent-color: #999999;
+            --accent-hover: #777777;
+            --accent-active: #555555;
+            --tab-active-bg: #f5f5f5;
+            --tab-inactive-bg: #e5e5e5;
+            --input-bg: #ffffff;
+            --input-text: #222222;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --danger-color: #d9534f;
+            --success-color: #4cae4c;
+            --info-color: #46b8da;
+        }
+
+        /* PLATINUM METALLIC THEME */
+        [data-theme="platinum-metallic"] {
+            --bg-primary: #e0e4e8;
+            --bg-secondary: #c8ced4;
+            --bg-tertiary: #b0b8c0;
+            --border-color: #98a0a8;
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --accent-color: #4a5568;
+            --accent-hover: #2d3748;
+            --accent-active: #1a202c;
+            --tab-active-bg: #e0e4e8;
+            --tab-inactive-bg: #c8ced4;
+            --input-bg: #f7fafc;
+            --input-text: #1a202c;
+            --shadow-color: rgba(0, 0, 0, 0.15);
+        }
+
+        /* SPACE COAL THEME */
+        [data-theme="space-coal"] {
+            --bg-primary: #0f1011;
+            --bg-secondary: #1a1c1e;
+            --bg-tertiary: #25282c;
+            --border-color: #33383e;
+            --text-primary: #e1e7ed;
+            --text-secondary: #8c97a4;
+            --accent-color: #454f5b;
+            --accent-hover: #637381;
+            --accent-active: #c4cdd5;
+            --tab-active-bg: #0f1011;
+            --tab-inactive-bg: #1a1c1e;
+            --input-bg: #212427;
+            --input-text: #e1e7ed;
+            --shadow-color: rgba(0, 0, 0, 0.6);
+        }
+
+        /* === BASIC STYLING === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            user-select: none;
+        }
+
+        body, html {
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        input, textarea, button, select {
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--accent-hover);
+        }
+
+        button {
+            padding: 6px 12px;
+            cursor: pointer;
+            background-color: var(--bg-tertiary);
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        button:hover {
+            background-color: var(--accent-color);
+            border-color: var(--accent-hover);
+        }
+
+        button:active {
+            background-color: var(--accent-hover);
+        }
+
+        /* === WINDOW FRAME === */
+        #browser-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        /* === TITLEBAR & WINDOW CONTROLS === */
+        #titlebar {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 4px 8px;
+            height: 38px;
+            gap: 12px;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .window-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .window-dot.close { background-color: #ff5f56; }
+        .window-dot.minimize { background-color: #ffbd2e; }
+        .window-dot.maximize { background-color: #27c93f; }
+
+        /* === TABS === */
+        #tab-bar {
+            display: flex;
+            align-items: flex-end;
+            flex-grow: 1;
+            height: 100%;
+            overflow-x: auto;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        #tab-bar::-webkit-scrollbar {
+            display: none; /* Safari & Chrome */
+        }
+
+        .tab {
+            display: flex;
+            align-items: center;
+            height: 30px;
+            min-width: 110px;
+            max-width: 180px;
+            padding: 0 10px;
+            background-color: var(--tab-inactive-bg);
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            margin-right: 4px;
+            cursor: pointer;
+            position: relative;
+            font-size: 12px;
+            transition: background-color 0.15s, width 0.15s;
+        }
+
+        .tab:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .tab.active {
+            background-color: var(--tab-active-bg);
+            border-color: var(--border-color);
+            font-weight: 500;
+            z-index: 2;
+        }
+
+        .tab-title {
+            flex-grow: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 15px;
+        }
+
+        .tab-close {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .tab-close:hover {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        #add-tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            height: 28px;
+            width: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-bottom: 2px;
+            flex-shrink: 0;
+        }
+
+        #add-tab-btn:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        /* === TOOLBAR === */
+        #toolbar {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 6px 10px;
+            gap: 8px;
+            height: 44px;
+            flex-shrink: 0;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background-color: var(--bg-tertiary);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        #url-bar-container {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            height: 32px;
+            padding: 0 12px;
+            gap: 8px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #url-bar-container:focus-within {
+            border-color: var(--accent-hover);
+            box-shadow: 0 0 0 2px var(--shadow-color);
+        }
+
+        .url-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        #url-input {
+            flex-grow: 1;
+            border: none;
+            background: none;
+            color: var(--input-text);
+            font-size: 13px;
+            height: 100%;
+            user-select: text;
+        }
+
+        #url-input:focus {
+            outline: none;
+        }
+
+        .url-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .url-action:hover {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* === SIDEBAR TOGGLES & BADGES === */
+        #toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .badge-btn {
+            position: relative;
+        }
+
+        .badge-btn .badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background-color: var(--danger-color);
+            color: white;
+            font-size: 9px;
+            padding: 1px 4px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        /* === BOOKMARKS BAR === */
+        #bookmarks-bar {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 4px 10px;
+            gap: 6px;
+            height: 28px;
+            font-size: 12px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            flex-shrink: 0;
+        }
+
+        #bookmarks-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .bookmark-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.15s;
+        }
+
+        .bookmark-item:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .bookmark-icon {
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        /* === MAIN VIEW AREA === */
+        #main-view {
+            display: flex;
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            background-color: var(--bg-primary);
+        }
+
+        /* SIDEBAR */
+        #sidebar {
+            width: 200px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #sidebar.collapsed {
+            width: 0;
+            border-right: none;
+        }
+
+        .sidebar-header {
+            padding: 12px;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-color);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            padding: 8px 4px;
+            gap: 2px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .sidebar-item:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .sidebar-item.active {
+            background-color: var(--accent-color);
+            color: white;
+            font-weight: 500;
+        }
+
+        /* TAB CONTENTS CONTAINER */
+        #tab-contents-container {
+            flex-grow: 1;
+            position: relative;
+            height: 100%;
+        }
+
+        .tab-content-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            background-color: var(--bg-primary);
+        }
+
+        .tab-content-wrapper.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* WEB IFRAME */
+        .web-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: white;
+        }
+
+        /* === LOCAL PAGES GRAPHICS & APPS === */
+        .local-app-page {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding: 30px;
+            user-select: text;
+        }
+
+        /* 1. NEW TAB DASHBOARD */
+        .newtab-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 40px;
+            gap: 30px;
+        }
+
+        .newtab-logo {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .newtab-logo h1 {
+            font-size: 48px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 10px var(--shadow-color);
+        }
+
+        .newtab-logo p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .newtab-search-box {
+            width: 100%;
+            max-width: 580px;
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 28px;
+            padding: 8px 18px;
+            gap: 12px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .newtab-search-box:focus-within {
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+            border-color: var(--accent-hover);
+        }
+
+        .newtab-search-box input {
+            border: none;
+            background: none;
+            flex-grow: 1;
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+
+        .newtab-search-box input:focus {
+            outline: none;
+        }
+
+        /* SPEED DIAL GRID */
+        .speed-dial-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 10px;
+        }
+
+        .speed-dial-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            aspect-ratio: 1;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .speed-dial-card:hover {
+            transform: translateY(-4px);
+            background-color: var(--bg-tertiary);
+            box-shadow: 0 6px 12px var(--shadow-color);
+        }
+
+        .speed-dial-card .dial-icon-circle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .speed-dial-card .dial-title {
+            font-size: 11px;
+            font-weight: 500;
+            text-align: center;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .speed-dial-card .dial-delete {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: rgba(0,0,0,0.3);
+            color: #ffffff;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .speed-dial-card:hover .dial-delete {
+            display: flex;
+        }
+
+        .speed-dial-card .dial-delete:hover {
+            background-color: var(--danger-color);
+        }
+
+        /* WIDGET PANELS */
+        .newtab-widgets {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 680px;
+            margin-top: 15px;
+        }
+
+        .widget-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 4px 10px var(--shadow-color);
+        }
+
+        .widget-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* TODO WIDGET */
+        .todo-input-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .todo-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            padding: 4px;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+
+        .todo-item input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .todo-item.done span {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .todo-item-text {
+            flex-grow: 1;
+        }
+
+        .todo-item-delete {
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .todo-item-delete:hover {
+            color: var(--danger-color);
+        }
+
+        /* SCRATCHPAD WIDGET */
+        .scratchpad {
+            width: 100%;
+            height: 120px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px;
+            color: var(--text-primary);
+            resize: none;
+            font-size: 12px;
+            line-height: 1.4;
+            user-select: text;
+        }
+
+        /* 2. NOTEPAD (local://notes) */
+        .notes-layout {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            height: calc(100vh - 120px);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: var(--bg-primary);
+        }
+
+        .notes-sidebar {
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .notes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .note-item {
+            padding: 10px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: background-color 0.15s;
+        }
+
+        .note-item:hover, .note-item.active {
+            background-color: var(--bg-tertiary);
+        }
+
+        .note-item-title {
+            font-weight: bold;
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .note-item-date {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .notes-editor {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 15px;
+            background-color: var(--bg-primary);
+        }
+
+        .note-editor-title {
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-bottom: 2px solid var(--border-color);
+            background: none;
+            padding-bottom: 8px;
+            width: 100%;
+            color: var(--text-primary);
+            user-select: text;
+        }
+
+        .note-editor-body {
+            flex-grow: 1;
+            resize: none;
+            border: none;
+            background: none;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            user-select: text;
+        }
+
+        /* 3. CODE PLAYGROUND (local://playground) */
+        .playground-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            height: calc(100vh - 120px);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .playground-editors {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            height: 100%;
+        }
+
+        .playground-editor-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .playground-editor-box:last-child {
+            border-bottom: none;
+        }
+
+        .editor-header {
+            background-color: var(--bg-secondary);
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .playground-textarea {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #151515;
+            color: #d4d4d4;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            padding: 8px;
+            resize: none;
+            outline: none;
+            user-select: text;
+        }
+
+        .playground-preview {
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-header {
+            background-color: var(--bg-secondary);
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-iframe {
+            flex-grow: 1;
+            border: none;
+            background-color: white;
+        }
+
+        /* 4. RETRO GAME (local://snake) */
+        .game-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            height: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .game-canvas-container {
+            border: 4px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #000000;
+            position: relative;
+        }
+
+        #game-canvas {
+            display: block;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            background-color: var(--bg-secondary);
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* 5. COOKIE MANAGER (local://cookies) */
+        .cookie-manager {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .cookie-table-container {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: var(--bg-secondary);
+        }
+
+        .cookie-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .cookie-table th, .cookie-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .cookie-table th {
+            background-color: var(--bg-tertiary);
+            font-weight: 600;
+        }
+
+        .cookie-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .cookie-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 120px;
+            gap: 10px;
+            align-items: flex-end;
+            background-color: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        /* 6. SETTINGS (local://settings) */
+        .settings-container {
+            max-width: 700px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .settings-section {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .settings-title {
+            font-size: 16px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--bg-primary);
+        }
+
+        .settings-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .settings-label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .settings-label-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .settings-label-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* VISUAL THEME SELECTOR BUTTONS */
+        .theme-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        .theme-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .theme-btn:hover {
+            border-color: var(--accent-hover);
+        }
+
+        .theme-btn.active {
+            border-color: var(--text-primary);
+            background-color: var(--bg-tertiary);
+        }
+
+        .theme-preview-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #777;
+        }
+
+        /* 7. ABOUT (local://about) */
+        .about-layout {
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            text-align: center;
+        }
+
+        .about-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+        }
+
+        /* 8. SCIENTIFIC CALCULATOR */
+        .calc-wrapper {
+            max-width: 340px;
+            margin: 0 auto;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 6px 18px var(--shadow-color);
+        }
+
+        .calc-display {
+            background-color: #1e1e1e;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 72px;
+            border: 1px solid #3c3c3c;
+        }
+
+        .calc-formula {
+            font-size: 12px;
+            color: #888;
+            height: 18px;
+            overflow-x: auto;
+            white-space: nowrap;
+            user-select: text;
+        }
+
+        .calc-output {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            height: 32px;
+            overflow-x: auto;
+            white-space: nowrap;
+            user-select: text;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .calc-btn {
+            height: 44px;
+            border-radius: 6px;
+            border: none;
+            background-color: #3d3d3d;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .calc-btn:hover {
+            background-color: #4d4d4d;
+        }
+
+        .calc-btn.op {
+            background-color: #ff9500;
+            color: #ffffff;
+        }
+
+        .calc-btn.op:hover {
+            background-color: #ffaa33;
+        }
+
+        .calc-btn.clear {
+            background-color: #a5a5a5;
+            color: #000000;
+        }
+
+        .calc-btn.clear:hover {
+            background-color: #c5c5c5;
+        }
+
+        /* 9. BOOKMARKS MANAGER & HISTORY MANAGER */
+        .data-list-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .data-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .data-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 480px;
+            overflow-y: auto;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+
+        .data-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* === STATUS BAR === */
+        #status-bar {
+            height: 24px;
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .status-left, .status-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* === ICONS SYSTEM === */
+        .icon {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .icon-large {
+            width: 32px;
+            height: 32px;
+        }
+
+        /* MODAL DIALOGS */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="browser-container">
+    
+    <!-- 1. TITLEBAR & WINDOW MANAGEMENT -->
+    <div id="titlebar">
+        <div class="window-controls">
+            <span class="window-dot close" onclick="alert('Browser beenden ist simuliert. Einfach Tab schließen!')"></span>
+            <span class="window-dot minimize" onclick="alert('Fenster minimiert (simuliert)')"></span>
+            <span class="window-dot maximize" onclick="alert('Vollbildmodus aktiviert (simuliert)')"></span>
+        </div>
+        
+        <!-- TABS BAR -->
+        <div id="tab-bar">
+            <!-- Dynamic tabs are injected here -->
+        </div>
+        
+        <button id="add-tab-btn" onclick="createNewTab()">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+    </div>
+
+    <!-- 2. TOOLBAR WITH CONTROLS & URL BAR -->
+    <div id="toolbar">
+        <button class="nav-btn" id="back-btn" onclick="navigateActiveTabBack()" title="Zurück">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+        </button>
+        <button class="nav-btn" id="forward-btn" onclick="navigateActiveTabForward()" title="Vorwärts">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+        </button>
+        <button class="nav-btn" id="reload-btn" onclick="reloadActiveTab()" title="Neu laden">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <button class="nav-btn" id="home-btn" onclick="navigateActiveTabToHome()" title="Startseite">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        </button>
+
+        <!-- URL INPUT BAR -->
+        <div id="url-bar-container">
+            <div class="url-icon" id="connection-indicator" title="Sichere Verbindung (Simuliert)">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            </div>
+            <input type="text" id="url-input" onkeydown="handleUrlInput(event)" placeholder="Adresse eingeben oder mit Suchmaschine suchen..." autocomplete="off">
+            <div class="url-action" id="star-btn" onclick="toggleActiveTabBookmark()" title="Lesezeichen hinzufügen">
+                <svg class="icon bookmark-star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+        </div>
+
+        <!-- SPECIAL EXTENSION / UTILITY BUTTONS -->
+        <div id="toolbar-actions">
+            <button class="nav-btn badge-btn" onclick="toggleAdBlocker()" title="Integrierter AdBlocker">
+                <svg class="icon" viewBox="0 0 24 24" style="color: #d9534f;"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 9h6c-.52 3.65-2.85 6.84-6 7.91V11z"/></svg>
+                <span class="badge" id="adblock-badge">ON</span>
+            </button>
+            <button class="nav-btn" onclick="toggleSidebar()" title="Seitenleiste">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M4 15h16v-2H4v2zm0 4h16v-2H4v2zm0-8h16V9H4v2zm0-6v2h16V5H4z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. BOOKMARKS BAR -->
+    <div id="bookmarks-bar">
+        <!-- Bookmark items are dynamically injected here -->
+    </div>
+
+    <!-- 4. MAIN BROWSER AREA (SIDEBAR + CONTENT CANVAS) -->
+    <div id="main-view">
+        
+        <!-- SIDEBAR (TOGGLEABLE) -->
+        <div id="sidebar">
+            <div class="sidebar-header">Navigation</div>
+            <div class="sidebar-menu">
+                <div class="sidebar-item active" onclick="navigateActiveTab('local://newtab', 'Home', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    <span>Startseite</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://notes', 'Notizen', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    <span>Notizblock</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://playground', 'Web Sandbox', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+                    <span>Code Playground</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://calculator', 'Taschenrechner', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 14H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                    <span>Rechner</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://snake', 'Retro Schlange', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                    <span>Retro Snake</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://bookmarks', 'Favoriten', this)">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Favoriten-Verwaltung</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://history', 'Verlauf', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.31 2.69-6 6-6s6 2.69 6 6-2.69 6-6 6c-1.66 0-3.17-.68-4.28-1.78l-1.42 1.42C8.9 19.16 10.37 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+                    <span>Verlauf</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://cookies', 'Cookies', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-3 5a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 9 7zm0 6a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 9 13zm6 3a1.5 1.5 0 1 1-1.5-1.5 1.5 1.5 0 0 1 1.5 1.5zm1-5a1.5 1.5 0 1 1-1.5-1.5A1.5 1.5 0 0 1 16 11z"/></svg>
+                    <span>Cookie-Inspektor</span>
+                </div>
+                <div style="flex-grow: 1;"></div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://settings', 'Einstellungen', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></svg>
+                    <span>Einstellungen</span>
+                </div>
+                <div class="sidebar-item" onclick="navigateActiveTab('local://about', 'Über AeroGrey', this)">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+                    <span>Über AeroGrey</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABS CANVAS (EACH TAB CONTAINS EITHER IFRAME OR LOCAL APP VIEW) -->
+        <div id="tab-contents-container">
+            <!-- Dynamic tab wrappers are injected here -->
+        </div>
+
+    </div>
+
+    <!-- 5. BROWSER STATUS BAR -->
+    <div id="status-bar">
+        <div class="status-left">
+            <span id="status-text">Bereit</span>
+            <span id="adblock-status" style="color: var(--success-color);">• AdBlock Aktiv</span>
+        </div>
+        <div class="status-right">
+            <span id="tab-count-status">Tabs: 1</span>
+            <span style="border-left: 1px solid var(--border-color); height: 12px;"></span>
+            <span>Zoom: <span id="zoom-value">100%</span></span>
+            <button onclick="zoomOut()" style="padding: 1px 6px; font-size: 10px;">-</button>
+            <button onclick="zoomIn()" style="padding: 1px 6px; font-size: 10px;">+</button>
+            <span style="border-left: 1px solid var(--border-color); height: 12px;"></span>
+            <span id="clock-display">00:00:00</span>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL: ADD CUSTOM SPEED DIAL -->
+<div id="add-dial-modal" class="modal">
+    <div class="modal-content">
+        <h3 style="font-size: 16px; font-weight: bold; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">Schnellwahl hinzufügen</h3>
+        <div class="form-group">
+            <label for="dial-name-input">Titel</label>
+            <input type="text" id="dial-name-input" placeholder="z.B. GitHub">
+        </div>
+        <div class="form-group">
+            <label for="dial-url-input">URL</label>
+            <input type="text" id="dial-url-input" placeholder="https://...">
+        </div>
+        <div class="modal-buttons">
+            <button onclick="closeModal('add-dial-modal')">Abbrechen</button>
+            <button onclick="saveNewSpeedDial()" style="background-color: var(--accent-hover);">Speichern</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== JAVASCRIPT CORE ==================== -->
+<script>
+    // === COOKIE UTILS ===
+    function setCookie(name, value, days = 365) {
+        const date = new Date();
+        date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+        const expires = "; expires=" + date.toUTCString();
+        document.cookie = name + "=" + encodeURIComponent(value) + expires + "; path=/; SameSite=Lax";
+    }
+
+    function getCookie(name) {
+        const nameEQ = name + "=";
+        const ca = document.cookie.split(';');
+        for(let i=0; i < ca.length; i++) {
+            let c = ca[i];
+            while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+            if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+        }
+        return null;
+    }
+
+    function deleteCookie(name) {
+        document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    }
+
+    function getAllCookies() {
+        const cookies = {};
+        if (document.cookie) {
+            document.cookie.split(';').forEach(cookie => {
+                const parts = cookie.split('=');
+                if(parts[0]) {
+                    cookies[parts[0].trim()] = decodeURIComponent(parts[1] || '');
+                }
+            });
+        }
+        return cookies;
+    }
+
+    // === GLOBAL BROWSER STATE ===
+    const DEFAULT_SETTINGS = {
+        theme: 'dark-grey',
+        searchEngine: 'google',
+        homepage: 'local://newtab',
+        adBlockEnabled: true,
+        cookiesEnabled: true,
+        restoreSession: true,
+        zoomLevel: 100,
+        sidebarOpen: false
+    };
+
+    let settings = { ...DEFAULT_SETTINGS };
+    let tabs = [];
+    let activeTabId = null;
+    let bookmarks = [];
+    let history = [];
+    let notes = [];
+    let speedDials = [];
+
+    // Web Audio Synthesizer for Retro Snake sound effects
+    function playTone(frequency, duration) {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency;
+            
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + duration);
+        } catch (e) {
+            console.log("AudioContext blocked or not supported:", e);
+        }
+    }
+
+    // === INITIALIZATION ===
+    window.addEventListener('DOMContentLoaded', () => {
+        loadSettingsFromStorage();
+        applyTheme(settings.theme);
+        updateSidebarUI();
+        initClock();
+        
+        // Setup AdBlock state visually
+        updateAdblockUI();
+
+        // Restore tabs
+        if (settings.restoreSession && localStorage.getItem('browser_open_tabs')) {
+            try {
+                const restored = JSON.parse(localStorage.getItem('browser_open_tabs'));
+                if (restored && restored.length > 0) {
+                    restored.forEach(t => {
+                        createNewTab(t.url, t.title, false);
+                    });
+                    const activeId = localStorage.getItem('browser_active_tab_id');
+                    if (activeId && tabs.some(t => t.id === activeId)) {
+                        switchTab(activeId);
+                    } else {
+                        switchTab(tabs[0].id);
+                    }
+                } else {
+                    createNewTab(settings.homepage);
+                }
+            } catch(e) {
+                createNewTab(settings.homepage);
+            }
+        } else {
+            createNewTab(settings.homepage);
+        }
+
+        renderBookmarksBar();
+    });
+
+    // Save active tabs state before unload
+    window.addEventListener('beforeunload', () => {
+        if (settings.restoreSession) {
+            const state = tabs.map(t => ({ url: t.url, title: t.title }));
+            localStorage.setItem('browser_open_tabs', JSON.stringify(state));
+            localStorage.setItem('browser_active_tab_id', activeTabId);
+        } else {
+            localStorage.removeItem('browser_open_tabs');
+            localStorage.removeItem('browser_active_tab_id');
+        }
+    });
+
+    // === STORAGE SYNCHRONIZATION (COOKIES FIRST, FALLBACK TO LOCALSTORAGE) ===
+    function loadSettingsFromStorage() {
+        // Read configuration variables directly from cookies (per requirement)
+        const themeCookie = getCookie('b_theme');
+        const seCookie = getCookie('b_search');
+        const homeCookie = getCookie('b_home');
+        const adbCookie = getCookie('b_adblock');
+        const cookCookie = getCookie('b_cookies');
+        const sessCookie = getCookie('b_session');
+        const zoomCookie = getCookie('b_zoom');
+        const sideCookie = getCookie('b_sidebar');
+
+        if (themeCookie) settings.theme = themeCookie;
+        if (seCookie) settings.searchEngine = seCookie;
+        if (homeCookie) settings.homepage = homeCookie;
+        if (adbCookie) settings.adBlockEnabled = adbCookie === 'true';
+        if (cookCookie) settings.cookiesEnabled = cookCookie === 'true';
+        if (sessCookie) settings.restoreSession = sessCookie === 'true';
+        if (zoomCookie) settings.zoomLevel = parseInt(zoomCookie) || 100;
+        if (sideCookie) settings.sidebarOpen = sideCookie === 'true';
+
+        // Load bigger data structures (bookmarks, history, speedDials, notes)
+        // Since cookies are capped at 4KB, we primary load them from localStorage, 
+        // but can write fallback syncs.
+        try {
+            bookmarks = JSON.parse(localStorage.getItem('b_bookmarks')) || [
+                { name: 'GitHub', url: 'https://github.com' },
+                { name: 'AeroGrey Home', url: 'local://newtab' },
+                { name: 'Wikipedia', url: 'https://wikipedia.org' },
+                { name: 'DuckDuckGo', url: 'https://duckduckgo.com' },
+                { name: 'HTML Playground', url: 'local://playground' }
+            ];
+            
+            history = JSON.parse(localStorage.getItem('b_history')) || [];
+            
+            notes = JSON.parse(localStorage.getItem('b_notes')) || [
+                { id: '1', title: 'Erste Notiz', content: 'Willkommen in den AeroGrey Notizen! Du kannst hier Gedanken, Codes oder Einkaufslisten speichern. Sie werden vollständig lokal in deinen Cookies und im Speicher gesichert.', date: new Date().toLocaleDateString('de-DE') }
+            ];
+
+            speedDials = JSON.parse(localStorage.getItem('b_speeddials')) || [
+                { name: 'GitHub', url: 'https://github.com' },
+                { name: 'Wikipedia', url: 'https://wikipedia.org' },
+                { name: 'DuckDuckGo', url: 'https://duckduckgo.com' },
+                { name: 'YouTube', url: 'https://youtube.com' },
+                { name: 'Tagesschau', url: 'https://tagesschau.de' },
+                { name: 'Spiegel', url: 'https://spiegel.de' }
+            ];
+        } catch (e) {
+            console.error("Fehler beim Laden der Strukturdaten aus dem Speicher:", e);
+        }
+    }
+
+    function saveSettingsToStorage() {
+        // Save config settings strictly in actual cookies (as requested)
+        setCookie('b_theme', settings.theme);
+        setCookie('b_search', settings.searchEngine);
+        setCookie('b_home', settings.homepage);
+        setCookie('b_adblock', settings.adBlockEnabled.toString());
+        setCookie('b_cookies', settings.cookiesEnabled.toString());
+        setCookie('b_session', settings.restoreSession.toString());
+        setCookie('b_zoom', settings.zoomLevel.toString());
+        setCookie('b_sidebar', settings.sidebarOpen.toString());
+
+        // Parallel backup to localStorage
+        localStorage.setItem('b_theme', settings.theme);
+        localStorage.setItem('b_search', settings.searchEngine);
+        localStorage.setItem('b_home', settings.homepage);
+        localStorage.setItem('b_adblock', settings.adBlockEnabled.toString());
+        localStorage.setItem('b_cookies', settings.cookiesEnabled.toString());
+        localStorage.setItem('b_session', settings.restoreSession.toString());
+        localStorage.setItem('b_zoom', settings.zoomLevel.toString());
+        localStorage.setItem('b_sidebar', settings.sidebarOpen.toString());
+
+        // Save heavy structures in localStorage
+        localStorage.setItem('b_bookmarks', JSON.stringify(bookmarks));
+        localStorage.setItem('b_history', JSON.stringify(history));
+        localStorage.setItem('b_notes', JSON.stringify(notes));
+        localStorage.setItem('b_speeddials', JSON.stringify(speedDials));
+
+        // Sync a small backup list of bookmarks into a cookie if space permits (<4kb)
+        const lightBookmarks = bookmarks.slice(0, 15).map(b => ({ name: b.name, url: b.url }));
+        const bookmarksStr = JSON.stringify(lightBookmarks);
+        if (bookmarksStr.length < 3500) {
+            setCookie('b_bookmarks_backup', bookmarksStr);
+        }
+    }
+
+    // === THEME APPLICATIONS ===
+    function applyTheme(themeName) {
+        settings.theme = themeName;
+        document.documentElement.setAttribute('data-theme', themeName);
+        saveSettingsToStorage();
+        
+        // Update any setting page active selections if it's currently open
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            if (btn.getAttribute('data-theme-name') === themeName) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    // === TAB MANAGEMENT ===
+    function createNewTab(url = settings.homepage, title = 'Neue Registerkarte', switchAfter = true) {
+        const tabId = 'tab-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+        
+        const newTab = {
+            id: tabId,
+            title: title,
+            url: url,
+            history: [url],
+            historyIndex: 0,
+            zoom: 100
+        };
+
+        tabs.push(newTab);
+
+        // Create Tab Button
+        const tabBar = document.getElementById('tab-bar');
+        const tabBtn = document.createElement('div');
+        tabBtn.className = 'tab';
+        tabBtn.id = `btn-${tabId}`;
+        tabBtn.setAttribute('onclick', `switchTab('${tabId}')`);
+        tabBtn.innerHTML = `
+            <span class="tab-title" id="title-${tabId}">${title}</span>
+            <span class="tab-close" onclick="closeTab('${tabId}', event)">&times;</span>
+        `;
+        tabBar.appendChild(tabBtn);
+
+        // Create Content Container Wrapper
+        const container = document.getElementById('tab-contents-container');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'tab-content-wrapper';
+        wrapper.id = `content-${tabId}`;
+        container.appendChild(wrapper);
+
+        // Build specific inner element (Iframe or Local App)
+        renderTabDom(newTab);
+
+        if (switchAfter) {
+            switchTab(tabId);
+        }
+
+        updateTabCountUI();
+    }
+
+    function switchTab(tabId) {
+        if (!tabs.some(t => t.id === tabId)) return;
+        activeTabId = tabId;
+
+        // Visual highlight tab button
+        document.querySelectorAll('.tab').forEach(btn => {
+            if (btn.id === `btn-${tabId}`) {
+                btn.classList.add('active');
+                // Scroll tab into view if needed
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+
+        // Hide all contents, show current
+        document.querySelectorAll('.tab-content-wrapper').forEach(wrap => {
+            if (wrap.id === `content-${tabId}`) {
+                wrap.classList.add('active');
+            } else {
+                wrap.classList.remove('active');
+            }
+        });
+
+        const activeTab = tabs.find(t => t.id === tabId);
+        
+        // Update Toolbar Inputs
+        document.getElementById('url-input').value = activeTab.url;
+        updateNavigationButtons();
+        updateBookmarkStarUI(activeTab.url);
+        updateStatusText(`Geladen: ${activeTab.title}`);
+        
+        // Update connection indicator icon
+        const connInd = document.getElementById('connection-indicator');
+        if (activeTab.url.startsWith('local://')) {
+            connInd.innerHTML = `<svg class="icon" viewBox="0 0 24 24" style="color: #5bc0de;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>`;
+            connInd.title = "Lokale geschützte Browserseite";
+        } else if (activeTab.url.startsWith('https://')) {
+            connInd.innerHTML = `<svg class="icon" viewBox="0 0 24 24" style="color: #5cb85c;"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>`;
+            connInd.title = "Sichere SSL-Verbindung";
+        } else {
+            connInd.innerHTML = `<svg class="icon" viewBox="0 0 24 24" style="color: #d9534f;"><path d="M12 13c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6-5h-1V6c0-2.76-2.24-5-5-5-2.28 0-4.27 1.54-4.82 3.73l1.91.48C9.51 3.91 10.66 3 12 3c1.66 0 3 1.34 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>`;
+            connInd.title = "Unverschlüsselte oder lokale Verbindung";
+        }
+
+        // Set zoom indicator
+        document.getElementById('zoom-value').innerText = `${activeTab.zoom || 100}%`;
+
+        // Highlight active sidebar item if matches local URL
+        updateSidebarActiveHighlight(activeTab.url);
+    }
+
+    function closeTab(tabId, event) {
+        if (event) {
+            event.stopPropagation(); // prevent switching tab while clicking close
+        }
+
+        if (tabs.length === 1) {
+            alert("Mindestens ein Tab muss geöffnet bleiben!");
+            return;
+        }
+
+        const tabIndex = tabs.findIndex(t => t.id === tabId);
+        if (tabIndex === -1) return;
+
+        // Remove from DOM
+        document.getElementById(`btn-${tabId}`).remove();
+        document.getElementById(`content-${tabId}`).remove();
+
+        // Remove from state
+        tabs.splice(tabIndex, 1);
+
+        // If closed tab was active, switch to next closest tab
+        if (activeTabId === tabId) {
+            const nextActiveIndex = tabIndex === 0 ? 0 : tabIndex - 1;
+            switchTab(tabs[nextActiveIndex].id);
+        }
+
+        updateTabCountUI();
+    }
+
+    function renderTabDom(tab) {
+        const wrapper = document.getElementById(`content-${tab.id}`);
+        wrapper.innerHTML = ''; // Clear previous
+
+        if (tab.url.startsWith('local://')) {
+            // Build local app DOM
+            const localDiv = document.createElement('div');
+            localDiv.className = 'local-app-page';
+            localDiv.id = `local-${tab.id}`;
+            
+            // Route to correct page builder
+            const appName = tab.url.replace('local://', '');
+            buildLocalApp(appName, localDiv, tab.id);
+            wrapper.appendChild(localDiv);
+        } else {
+            // Build actual web iframe
+            const iframe = document.createElement('iframe');
+            iframe.className = 'web-iframe';
+            iframe.id = `iframe-${tab.id}`;
+            iframe.src = tab.url;
+            iframe.sandbox = "allow-scripts allow-same-origin allow-forms allow-popups";
+            
+            // Track loading status
+            iframe.onload = () => {
+                updateStatusText(`Geladen: ${tab.url}`);
+                // Try to retrieve iframe title if same-origin, otherwise use URL
+                try {
+                    if (iframe.contentDocument && iframe.contentDocument.title) {
+                        updateTabTitle(tab.id, iframe.contentDocument.title);
+                    }
+                } catch(e) {
+                    // cross-origin blocks reading title, keep url/estimated title
+                    let hostname = tab.url;
+                    try { hostname = new URL(tab.url).hostname; } catch(err) {}
+                    updateTabTitle(tab.id, hostname);
+                }
+            };
+            
+            wrapper.appendChild(iframe);
+            updateStatusText(`Verbinde mit ${tab.url}...`);
+        }
+    }
+
+    function updateTabTitle(tabId, newTitle) {
+        const tab = tabs.find(t => t.id === tabId);
+        if (tab) {
+            tab.title = newTitle;
+            const titleSpan = document.getElementById(`title-${tabId}`);
+            if (titleSpan) {
+                titleSpan.innerText = newTitle;
+                titleSpan.title = newTitle;
+            }
+        }
+    }
+
+    // === NAVIGATION CORE ===
+    function handleUrlInput(event) {
+        if (event.key === 'Enter') {
+            let inputUrl = document.getElementById('url-input').value.trim();
+            if (!inputUrl) return;
+
+            let finalUrl = '';
+            
+            // Check if it's a local address
+            if (inputUrl.startsWith('local://')) {
+                finalUrl = inputUrl;
+            } else if (inputUrl.match(/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/\S*)?$/) || inputUrl.startsWith('http://') || inputUrl.startsWith('https://') || inputUrl.startsWith('file://')) {
+                // It looks like a domain name or complete URL
+                if (!inputUrl.startsWith('http://') && !inputUrl.startsWith('https://') && !inputUrl.startsWith('file://')) {
+                    finalUrl = 'https://' + inputUrl;
+                } else {
+                    finalUrl = inputUrl;
+                }
+            } else {
+                // It's a search query
+                const query = encodeURIComponent(inputUrl);
+                if (settings.searchEngine === 'google') {
+                    finalUrl = `https://www.google.com/search?q=${query}`;
+                } else if (settings.searchEngine === 'duckduckgo') {
+                    finalUrl = `https://duckduckgo.com/?q=${query}`;
+                } else if (settings.searchEngine === 'bing') {
+                    finalUrl = `https://www.bing.com/search?q=${query}`;
+                } else if (settings.searchEngine === 'ecosia') {
+                    finalUrl = `https://www.ecosia.org/search?q=${query}`;
+                } else {
+                    finalUrl = `https://www.google.com/search?q=${query}`;
+                }
+            }
+
+            navigateActiveTab(finalUrl);
+        }
+    }
+
+    function navigateActiveTab(url, title = null, sidebarItem = null) {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (!tab) return;
+
+        // Add to tab navigation history
+        if (tab.history[tab.historyIndex] !== url) {
+            // Cut any forward history if we were in back history
+            tab.history = tab.history.slice(0, tab.historyIndex + 1);
+            tab.history.push(url);
+            tab.historyIndex = tab.history.length - 1;
+        }
+
+        tab.url = url;
+        
+        // Formulate an elegant title estimation
+        let estTitle = title || url;
+        if (url.startsWith('local://')) {
+            const pageName = url.replace('local://', '');
+            estTitle = pageName.charAt(0).toUpperCase() + pageName.slice(1);
+            if (pageName === 'newtab') estTitle = 'Startseite';
+            if (pageName === 'playground') estTitle = 'Web Sandbox';
+            if (pageName === 'snake') estTitle = 'Retro Snake';
+            if (pageName === 'calculator') estTitle = 'Taschenrechner';
+        } else {
+            try { estTitle = new URL(url).hostname; } catch(e) {}
+        }
+        
+        updateTabTitle(tab.id, estTitle);
+        renderTabDom(tab);
+
+        // Synchronize elements
+        document.getElementById('url-input').value = url;
+        updateNavigationButtons();
+        updateBookmarkStarUI(url);
+        
+        // Save to browser global history if it is a real web URL or active local tools (except newtab)
+        if (url !== 'local://newtab') {
+            addToGlobalHistory(estTitle, url);
+        }
+
+        // Apply sidebar active highlighting
+        updateSidebarActiveHighlight(url);
+        
+        // Focus on active tab view
+        switchTab(tab.id);
+    }
+
+    function navigateActiveTabBack() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (tab && tab.historyIndex > 0) {
+            tab.historyIndex--;
+            const prevUrl = tab.history[tab.historyIndex];
+            tab.url = prevUrl;
+            
+            let estTitle = prevUrl;
+            if (prevUrl.startsWith('local://')) {
+                estTitle = prevUrl.replace('local://', '').toUpperCase();
+            } else {
+                try { estTitle = new URL(prevUrl).hostname; } catch(e) {}
+            }
+            updateTabTitle(tab.id, estTitle);
+            
+            renderTabDom(tab);
+            document.getElementById('url-input').value = prevUrl;
+            updateNavigationButtons();
+            updateBookmarkStarUI(prevUrl);
+            updateSidebarActiveHighlight(prevUrl);
+        }
+    }
+
+    function navigateActiveTabForward() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (tab && tab.historyIndex < tab.history.length - 1) {
+            tab.historyIndex++;
+            const nextUrl = tab.history[tab.historyIndex];
+            tab.url = nextUrl;
+
+            let estTitle = nextUrl;
+            if (nextUrl.startsWith('local://')) {
+                estTitle = nextUrl.replace('local://', '').toUpperCase();
+            } else {
+                try { estTitle = new URL(nextUrl).hostname; } catch(e) {}
+            }
+            updateTabTitle(tab.id, estTitle);
+
+            renderTabDom(tab);
+            document.getElementById('url-input').value = nextUrl;
+            updateNavigationButtons();
+            updateBookmarkStarUI(nextUrl);
+            updateSidebarActiveHighlight(nextUrl);
+        }
+    }
+
+    function reloadActiveTab() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (tab) {
+            renderTabDom(tab);
+            updateStatusText(`Lade neu: ${tab.title}`);
+        }
+    }
+
+    function navigateActiveTabToHome() {
+        navigateActiveTab(settings.homepage);
+    }
+
+    function updateNavigationButtons() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (tab) {
+            document.getElementById('back-btn').disabled = (tab.historyIndex <= 0);
+            document.getElementById('forward-btn').disabled = (tab.historyIndex >= tab.history.length - 1);
+        }
+    }
+
+    // === GLOBAL BROWSER HISTORY ===
+    function addToGlobalHistory(title, url) {
+        // Prevent duplicate consecutive entries
+        if (history.length > 0 && history[0].url === url) return;
+
+        const date = new Date();
+        const timeStr = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = date.toLocaleDateString('de-DE');
+
+        history.unshift({
+            title: title || url,
+            url: url,
+            time: timeStr,
+            date: dateStr,
+            timestamp: Date.now()
+        });
+
+        // Cap history to 200 items to avoid storing too much in cookies/localStorage
+        if (history.length > 200) {
+            history.pop();
+        }
+
+        saveSettingsToStorage();
+    }
+
+    function clearGlobalHistory() {
+        history = [];
+        saveSettingsToStorage();
+        // Reload active history view if open
+        const activeTab = tabs.find(t => t.id === activeTabId);
+        if (activeTab && activeTab.url === 'local://history') {
+            renderTabDom(activeTab);
+        }
+    }
+
+    // === BOOKMARKS/FAVORITES CORE ===
+    function toggleActiveTabBookmark() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (!tab) return;
+
+        const index = bookmarks.findIndex(b => b.url === tab.url);
+        if (index === -1) {
+            // Add to bookmarks
+            bookmarks.push({
+                name: tab.title,
+                url: tab.url
+            });
+            updateStatusText("Zu Favoriten hinzugefügt");
+        } else {
+            // Remove from bookmarks
+            bookmarks.splice(index, 1);
+            updateStatusText("Aus Favoriten entfernt");
+        }
+
+        saveSettingsToStorage();
+        renderBookmarksBar();
+        updateBookmarkStarUI(tab.url);
+
+        // Sync visual data manager if open
+        const activeTab = tabs.find(t => t.id === activeTabId);
+        if (activeTab && activeTab.url === 'local://bookmarks') {
+            renderTabDom(activeTab);
+        }
+    }
+
+    function removeBookmarkByUrl(url) {
+        bookmarks = bookmarks.filter(b => b.url !== url);
+        saveSettingsToStorage();
+        renderBookmarksBar();
+        updateBookmarkStarUI(document.getElementById('url-input').value);
+    }
+
+    function updateBookmarkStarUI(url) {
+        const isBookmarked = bookmarks.some(b => b.url === url);
+        const starBtn = document.getElementById('star-btn');
+        if (isBookmarked) {
+            starBtn.innerHTML = `<svg class="icon bookmark-star-icon filled" viewBox="0 0 24 24" fill="#ffbd2e" stroke="#ffbd2e" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+            starBtn.title = "Aus Favoriten entfernen";
+        } else {
+            starBtn.innerHTML = `<svg class="icon bookmark-star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+            starBtn.title = "Zu Lesezeichen hinzufügen";
+        }
+    }
+
+    function renderBookmarksBar() {
+        const bar = document.getElementById('bookmarks-bar');
+        bar.innerHTML = '';
+
+        if (bookmarks.length === 0) {
+            bar.innerHTML = `<span style="color: var(--text-secondary); font-size: 11px; padding-left: 6px;">Keine Favoriten gesetzt. Klicke auf den Stern in der URL-Leiste!</span>`;
+            return;
+        }
+
+        bookmarks.forEach(bookmark => {
+            const item = document.createElement('div');
+            item.className = 'bookmark-item';
+            item.setAttribute('onclick', `navigateActiveTab('${bookmark.url}', '${bookmark.name}')`);
+            
+            // Pick a cute icon representation
+            let iconText = '★';
+            if (bookmark.url.startsWith('local://')) iconText = '⚙';
+            else if (bookmark.url.includes('github.com')) iconText = '🐙';
+            else if (bookmark.url.includes('wikipedia')) iconText = 'W';
+            else if (bookmark.url.includes('google')) iconText = 'G';
+            else if (bookmark.url.includes('youtube')) iconText = '▶';
+
+            item.innerHTML = `
+                <span class="bookmark-icon">${iconText}</span>
+                <span>${bookmark.name}</span>
+            `;
+            bar.appendChild(item);
+        });
+    }
+
+    // === SIDEBAR CONTROLS ===
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('collapsed');
+        settings.sidebarOpen = !sidebar.classList.contains('collapsed');
+        saveSettingsToStorage();
+    }
+
+    function updateSidebarUI() {
+        const sidebar = document.getElementById('sidebar');
+        if (settings.sidebarOpen) {
+            sidebar.classList.remove('collapsed');
+        } else {
+            sidebar.classList.add('collapsed');
+        }
+    }
+
+    function updateSidebarActiveHighlight(url) {
+        document.querySelectorAll('.sidebar-item').forEach(item => {
+            const clickAttr = item.getAttribute('onclick');
+            if (clickAttr && clickAttr.includes(`'${url}'`)) {
+                item.classList.add('active');
+            } else {
+                item.classList.remove('active');
+            }
+        });
+    }
+
+    // === SYSTEM UTILS (CLOCK, ZOOM, ADBLOCK) ===
+    function initClock() {
+        setInterval(() => {
+            const d = new Date();
+            const timeStr = d.toLocaleTimeString('de-DE');
+            document.getElementById('clock-display').innerText = timeStr;
+        }, 1000);
+    }
+
+    function updateStatusText(text) {
+        document.getElementById('status-text').innerText = text;
+    }
+
+    function updateTabCountUI() {
+        document.getElementById('tab-count-status').innerText = `Tabs: ${tabs.length}`;
+    }
+
+    function zoomIn() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (tab) {
+            tab.zoom = (tab.zoom || 100) + 10;
+            if (tab.zoom > 200) tab.zoom = 200;
+            applyTabZoom(tab);
+        }
+    }
+
+    function zoomOut() {
+        const tab = tabs.find(t => t.id === activeTabId);
+        if (tab) {
+            tab.zoom = (tab.zoom || 100) - 10;
+            if (tab.zoom < 50) tab.zoom = 50;
+            applyTabZoom(tab);
+        }
+    }
+
+    function applyTabZoom(tab) {
+        document.getElementById('zoom-value').innerText = `${tab.zoom}%`;
+        const wrap = document.getElementById(`content-${tab.id}`);
+        if (wrap) {
+            const iframe = wrap.querySelector('iframe');
+            const localDiv = wrap.querySelector('.local-app-page');
+            
+            // Scaler logic depending on content type
+            if (iframe) {
+                iframe.style.transform = `scale(${tab.zoom / 100})`;
+                iframe.style.transformOrigin = '0 0';
+                iframe.style.width = `${100 / (tab.zoom / 100)}%`;
+                iframe.style.height = `${100 / (tab.zoom / 100)}%`;
+            } else if (localDiv) {
+                localDiv.style.fontSize = `${tab.zoom}%`;
+            }
+        }
+    }
+
+    function toggleAdBlocker() {
+        settings.adBlockEnabled = !settings.adBlockEnabled;
+        saveSettingsToStorage();
+        updateAdblockUI();
+    }
+
+    function updateAdblockUI() {
+        const badge = document.getElementById('adblock-badge');
+        const status = document.getElementById('adblock-status');
+        if (settings.adBlockEnabled) {
+            badge.innerText = 'ON';
+            badge.style.backgroundColor = 'var(--danger-color)';
+            status.innerText = '• AdBlock Aktiv';
+            status.style.color = 'var(--success-color)';
+        } else {
+            badge.innerText = 'OFF';
+            badge.style.backgroundColor = 'var(--text-secondary)';
+            status.innerText = '• AdBlock Inaktiv';
+            status.style.color = 'var(--text-secondary)';
+        }
+    }
+
+    // === MODAL POPUPS ===
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // === LOCAL PAGES GENERATOR ===
+    function buildLocalApp(appName, parentContainer, tabId) {
+        if (appName === 'newtab') {
+            // -- BUILD NEW TAB DASHBOARD --
+            parentContainer.innerHTML = `
+                <div class="newtab-container">
+                    <div class="newtab-logo">
+                        <h1>AeroGrey</h1>
+                        <p>Ein voll funktionsfähiger, minimalistisch grauer Webbrowser</p>
+                    </div>
+
+                    <!-- Centered Search -->
+                    <div class="newtab-search-box">
+                        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-secondary); width: 20px; height: 20px;"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        <input type="text" placeholder="Suche im Web mit ${settings.searchEngine.toUpperCase()}..." onkeydown="handleNewTabSearch(event)">
+                    </div>
+
+                    <!-- Speed Dial Grid -->
+                    <div class="speed-dial-grid" id="dial-grid-${tabId}">
+                        <!-- Loaded dynamically -->
+                    </div>
+
+                    <!-- Widgets -->
+                    <div class="newtab-widgets">
+                        <!-- TODO LIST -->
+                        <div class="widget-panel">
+                            <div class="widget-title">
+                                <span>Tägliche Aufgaben</span>
+                                <span style="font-size: 10px; color: var(--success-color);">Echtzeit</span>
+                            </div>
+                            <div class="todo-input-row">
+                                <input type="text" id="todo-input-${tabId}" placeholder="Aufgabe hinzufügen..." style="flex-grow: 1; padding: 4px 8px; font-size:12px;">
+                                <button onclick="addNewTodo('${tabId}')" style="padding: 4px 10px; font-size:12px;">+</button>
+                            </div>
+                            <ul class="todo-list" id="todo-list-${tabId}">
+                                <!-- dynamic items -->
+                            </ul>
+                        </div>
+
+                        <!-- SCRATCHPAD -->
+                        <div class="widget-panel">
+                            <div class="widget-title">
+                                <span>Schnell-Zettel</span>
+                                <span style="font-size: 10px; color: var(--text-secondary);">Automatischer Speicher</span>
+                            </div>
+                            <textarea class="scratchpad" id="scratch-${tabId}" oninput="saveScratchpad('${tabId}')" placeholder="Hier flüchtige Notizen tippen..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 11px; color: var(--text-secondary); margin-top: 15px; text-align: center;">
+                        <span>Tipp: Du kannst beliebige Web-URLs in die obere Adressleiste eingeben!</span>
+                    </div>
+                </div>
+            `;
+
+            renderSpeedDials(tabId);
+            renderTodos(tabId);
+            
+            // Load scratchpad
+            const cachedScratch = localStorage.getItem('b_scratchpad_data') || '';
+            document.getElementById(`scratch-${tabId}`).value = cachedScratch;
+
+        } else if (appName === 'notes') {
+            // -- NOTES APP (FULL MANAGER) --
+            parentContainer.innerHTML = `
+                <div class="notes-layout">
+                    <div class="notes-sidebar">
+                        <button onclick="createNewNote('${tabId}')" style="width: 100%; margin-bottom: 8px; font-weight: bold;">+ Neue Notiz</button>
+                        <input type="text" id="note-search-${tabId}" placeholder="Notiz filtern..." oninput="filterNotes('${tabId}')" style="width: 100%; padding: 4px 8px; font-size:12px;">
+                        <div class="notes-list" id="note-list-${tabId}">
+                            <!-- Dynamic notes -->
+                        </div>
+                    </div>
+                    <div class="notes-editor">
+                        <input type="text" id="note-title-${tabId}" class="note-editor-title" placeholder="Unbenannte Notiz" oninput="saveCurrentNote('${tabId}')">
+                        <textarea id="note-body-${tabId}" class="note-editor-body" placeholder="Beginne hier zu schreiben..." oninput="saveCurrentNote('${tabId}')"></textarea>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 10px;">
+                            <span id="note-char-count-${tabId}" style="font-size:11px; color: var(--text-secondary);">Zeichen: 0</span>
+                            <div style="display: flex; gap: 8px;">
+                                <button onclick="downloadNote('${tabId}')" style="font-size: 12px;">Als .txt herunterladen</button>
+                                <button onclick="deleteCurrentNote('${tabId}')" style="background-color: var(--danger-color); color: white; border-color: var(--danger-color); font-size:12px;">Notiz löschen</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            renderNotesList(tabId);
+            if (notes.length > 0) {
+                loadNoteIntoEditor(notes[0].id, tabId);
+            }
+
+        } else if (appName === 'playground') {
+            // -- INTERACTIVE FRONT-END CODE PLAYGROUND --
+            parentContainer.innerHTML = `
+                <div class="playground-layout">
+                    <div class="playground-editors">
+                        <!-- HTML Editor -->
+                        <div class="playground-editor-box">
+                            <div class="editor-header">
+                                <span>HTML5</span>
+                                <span style="font-size:9px; color:var(--text-secondary);">Struktur (body)</span>
+                            </div>
+                            <textarea id="play-html-${tabId}" class="playground-textarea" oninput="runPlayground('${tabId}')" spellcheck="false">&lt;h1&gt;AeroGrey Code Sandbox&lt;/h1&gt;
+&lt;p&gt;Schreibe HTML, CSS oder JavaScript in die linken Felder.&lt;/p&gt;
+&lt;p&gt;Das Ergebnis rendert rechts in Echtzeit!&lt;/p&gt;
+&lt;button id="test-btn"&gt;Interaktiver Knopf&lt;/button&gt;</textarea>
+                        </div>
+                        <!-- CSS Editor -->
+                        <div class="playground-editor-box">
+                            <div class="editor-header">
+                                <span>CSS3 Styling</span>
+                                <span style="font-size:9px; color:var(--text-secondary);">Gestaltung</span>
+                            </div>
+                            <textarea id="play-css-${tabId}" class="playground-textarea" oninput="runPlayground('${tabId}')" spellcheck="false">body {
+    background-color: #f0f0f0;
+    color: #222;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 24px;
+    text-align: center;
+}
+h1 {
+    color: #444;
+    letter-spacing: -1px;
+}
+button {
+    padding: 10px 20px;
+    background-color: #333;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-top: 15px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: transform 0.1s;
+}
+button:hover {
+    background-color: #555;
+    transform: translateY(-2px);
+}</textarea>
+                        </div>
+                        <!-- JS Editor -->
+                        <div class="playground-editor-box">
+                            <div class="editor-header">
+                                <span>JavaScript (ES6)</span>
+                                <span style="font-size:9px; color:var(--text-secondary);">Aktionen</span>
+                            </div>
+                            <textarea id="play-js-${tabId}" class="playground-textarea" oninput="runPlayground('${tabId}')" spellcheck="false">// Code führt automatisch aus!
+document.getElementById('test-btn').addEventListener('click', () => {
+    alert('JavaScript läuft direkt in deiner Browser-Sandbox!');
+});</textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Container -->
+                    <div class="playground-preview">
+                        <div class="preview-header">
+                            <span>VORSCHAU / PREVIEW</span>
+                            <button onclick="runPlayground('${tabId}')" style="padding: 2px 8px; font-size:11px; background-color: var(--accent-hover); color: white;">Neu ausführen</button>
+                        </div>
+                        <iframe id="play-preview-${tabId}" class="preview-iframe"></iframe>
+                    </div>
+                </div>
+            `;
+            // Execute once immediately
+            setTimeout(() => runPlayground(tabId), 100);
+
+        } else if (appName === 'calculator') {
+            // -- BEAUTIFUL SCIENTIFIC CALCULATOR --
+            parentContainer.innerHTML = `
+                <div style="padding-top: 40px;">
+                    <div class="calc-wrapper">
+                        <div class="calc-display">
+                            <div class="calc-formula" id="calc-formula-${tabId}"></div>
+                            <div class="calc-output" id="calc-output-${tabId}">0</div>
+                        </div>
+                        <div class="calc-grid">
+                            <button class="calc-btn clear" onclick="handleCalcPress('${tabId}', 'C')">C</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', 'sqrt')">√</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', 'pow')">x²</button>
+                            <button class="calc-btn op" onclick="handleCalcPress('${tabId}', '/')">/</button>
+                            
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '7')">7</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '8')">8</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '9')">9</button>
+                            <button class="calc-btn op" onclick="handleCalcPress('${tabId}', '*')">*</button>
+                            
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '4')">4</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '5')">5</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '6')">6</button>
+                            <button class="calc-btn op" onclick="handleCalcPress('${tabId}', '-')">-</button>
+                            
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '1')">1</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '2')">2</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '3')">3</button>
+                            <button class="calc-btn op" onclick="handleCalcPress('${tabId}', '+')">+</button>
+                            
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '+/-')">±</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '0')">0</button>
+                            <button class="calc-btn" onclick="handleCalcPress('${tabId}', '.')">,</button>
+                            <button class="calc-btn op" onclick="handleCalcPress('${tabId}', '=')">=</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            // Init calculation values
+            window[`calc_state_${tabId}`] = { formula: '', current: '0', isEvaluated: false };
+
+        } else if (appName === 'snake') {
+            // -- RETRO SNAKE ARCADE GAME --
+            parentContainer.innerHTML = `
+                <div class="game-layout">
+                    <div style="text-align: center;">
+                        <h2 style="font-size:24px; font-weight:800; letter-spacing:-1px;">AeroArcade: Snake</h2>
+                        <p style="font-size:12px; color: var(--text-secondary);">Nutze die WASD- oder Pfeiltasten deines Keyboards!</p>
+                    </div>
+                    
+                    <div class="game-canvas-container">
+                        <canvas id="canvas-${tabId}" width="400" height="400"></canvas>
+                        <div id="game-over-banner-${tabId}" style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); display:none; flex-direction:column; align-items:center; justify-content:center; gap:15px;">
+                            <h3 style="color:var(--danger-color); font-size:24px; font-weight:bold;">GAME OVER</h3>
+                            <button onclick="restartSnakeGame('${tabId}')" style="background: var(--bg-tertiary); color:white; font-size:14px; padding: 8px 16px;">Erneut spielen</button>
+                        </div>
+                    </div>
+                    
+                    <div class="game-stats">
+                        <span>Punkte: <strong id="score-${tabId}">0</strong></span>
+                        <span>High-Score: <strong id="high-${tabId}">0</strong></span>
+                    </div>
+                </div>
+            `;
+            setTimeout(() => initSnakeGame(tabId), 100);
+
+        } else if (appName === 'cookies') {
+            // -- DETAILED COOKIE INSPECTOR MANAGER --
+            parentContainer.innerHTML = `
+                <div class="cookie-manager">
+                    <div>
+                        <h2 style="font-size: 20px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;">Cookie-Manager & Datenspeicher</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">AeroGrey speichert deine Einstellungen vollkommen in echten, lokalen Browser-Cookies.</p>
+                    </div>
+
+                    <!-- Add Cookie Form -->
+                    <div class="cookie-form">
+                        <div class="form-group">
+                            <label for="c-name-${tabId}">Cookie Name</label>
+                            <input type="text" id="c-name-${tabId}" placeholder="z.B. user_pref_language" style="padding: 6px 10px;">
+                        </div>
+                        <div class="form-group">
+                            <label for="c-val-${tabId}">Inhalt / Wert</label>
+                            <input type="text" id="c-val-${tabId}" placeholder="z.B. de_DE" style="padding: 6px 10px;">
+                        </div>
+                        <button onclick="addCustomCookie('${tabId}')" style="height: 33px; font-weight: 500; background-color: var(--accent-hover);">Hinzufügen</button>
+                    </div>
+
+                    <!-- Cookies List -->
+                    <div class="cookie-table-container">
+                        <div style="background-color: var(--bg-tertiary); padding: 8px 12px; display:flex; justify-content:space-between; align-items:center;">
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--text-secondary);">Aktive Cookies im Browser</strong>
+                            <button onclick="clearAllBrowserCookies('${tabId}')" style="background-color: var(--danger-color); color:white; border-color:var(--danger-color); font-size:11px; padding:2px 8px;">Alle Cookies löschen</button>
+                        </div>
+                        <table class="cookie-table">
+                            <thead>
+                                <tr>
+                                    <th>Cookie Name</th>
+                                    <th>Inhalt (Wert)</th>
+                                    <th style="width: 120px; text-align:center;">Optionen</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cookie-tbody-${tabId}">
+                                <!-- dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            renderCookieInspector(tabId);
+
+        } else if (appName === 'history') {
+            // -- COMPREHENSIVE HISTORY MANAGER --
+            parentContainer.innerHTML = `
+                <div class="data-list-container">
+                    <div class="data-header">
+                        <div>
+                            <h2 style="font-size:18px; font-weight:800; letter-spacing:-0.5px;">Browserverlauf</h2>
+                            <p style="font-size:12px; color: var(--text-secondary);">Bisher besuchte Webseiten während dieser Browsersitzung.</p>
+                        </div>
+                        <button onclick="clearHistoryManager('${tabId}')" style="background-color:var(--danger-color); color:white; border-color:var(--danger-color);">Verlauf leeren</button>
+                    </div>
+                    <div class="data-list" id="history-manager-list-${tabId}">
+                        <!-- dynamic history items -->
+                    </div>
+                </div>
+            `;
+            renderHistoryManager(tabId);
+
+        } else if (appName === 'bookmarks') {
+            // -- DETAILED BOOKMARKS MANAGER --
+            parentContainer.innerHTML = `
+                <div class="data-list-container">
+                    <div class="data-header">
+                        <div>
+                            <h2 style="font-size:18px; font-weight:800; letter-spacing:-0.5px;">Favoriten-Bibliothek</h2>
+                            <p style="font-size:12px; color: var(--text-secondary);">Deine gespeicherten Webseiten.</p>
+                        </div>
+                    </div>
+                    <div class="data-list" id="bookmarks-manager-list-${tabId}">
+                        <!-- dynamic items -->
+                    </div>
+                </div>
+            `;
+            renderBookmarksManager(tabId);
+
+        } else if (appName === 'settings') {
+            // -- ROBUST SYSTEM SETTINGS PANEL --
+            parentContainer.innerHTML = `
+                <div class="settings-container">
+                    <div>
+                        <h2 style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;">Systemeinstellungen</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">Passe das Aussehen und Verhalten des AeroGrey Browsers an.</p>
+                    </div>
+
+                    <!-- Erscheinungsbild -->
+                    <div class="settings-section">
+                        <div class="settings-title">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+                            <span>Erscheinungsbild / Themes</span>
+                        </div>
+                        <div class="theme-selector-grid">
+                            <div class="theme-btn" data-theme-name="dark-grey" onclick="applyTheme('dark-grey')">
+                                <div class="theme-preview-circle" style="background-color: #2d2d2d;"></div>
+                                <span style="font-size: 11px; font-weight:500;">Dunkel-Grau</span>
+                            </div>
+                            <div class="theme-btn" data-theme-name="light-grey" onclick="applyTheme('light-grey')">
+                                <div class="theme-preview-circle" style="background-color: #e5e5e5;"></div>
+                                <span style="font-size: 11px; font-weight:500;">Hell-Grau</span>
+                            </div>
+                            <div class="theme-btn" data-theme-name="platinum-metallic" onclick="applyTheme('platinum-metallic')">
+                                <div class="theme-preview-circle" style="background-color: #c8ced4;"></div>
+                                <span style="font-size: 11px; font-weight:500;">Platin-Metall</span>
+                            </div>
+                            <div class="theme-btn" data-theme-name="space-coal" onclick="applyTheme('space-coal')">
+                                <div class="theme-preview-circle" style="background-color: #1a1c1e;"></div>
+                                <span style="font-size: 11px; font-weight:500;">Weltraumkohle</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Suchmaschine & Navigation -->
+                    <div class="settings-section">
+                        <div class="settings-title">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                            <span>Suche & Navigation</span>
+                        </div>
+                        <div class="settings-row">
+                            <div class="settings-label">
+                                <span class="settings-label-title">Standard-Suchmaschine</span>
+                                <span class="settings-label-desc">Wähle, mit welchem Service Websuchen durchgeführt werden.</span>
+                            </div>
+                            <select id="settings-se-select" onchange="changeSearchEngine(this.value)" style="padding: 6px 12px;">
+                                <option value="google">Google</option>
+                                <option value="duckduckgo">DuckDuckGo</option>
+                                <option value="bing">Bing Microsoft</option>
+                                <option value="ecosia">Ecosia</option>
+                            </select>
+                        </div>
+                        <div class="settings-row">
+                            <div class="settings-label">
+                                <span class="settings-label-title">Startseite URL</span>
+                                <span class="settings-label-desc">URL, die geöffnet wird wenn du einen neuen Tab erstellst.</span>
+                            </div>
+                            <input type="text" id="settings-home-input" value="${settings.homepage}" onchange="changeHomepageUrl(this.value)" style="padding: 6px 10px; width: 220px;">
+                        </div>
+                    </div>
+
+                    <!-- Privatsphäre & Sicherheit -->
+                    <div class="settings-section">
+                        <div class="settings-title">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
+                            <span>Sicherheit & Leistung</span>
+                        </div>
+                        <div class="settings-row">
+                            <div class="settings-label">
+                                <span class="settings-label-title">Sitzung wiederherstellen</span>
+                                <span class="settings-label-desc">Geöffnete Registerkarten beim nächsten Browserstart wiederherstellen.</span>
+                            </div>
+                            <input type="checkbox" id="settings-restore-checkbox" onchange="toggleSettingRestoreSession(this.checked)" style="width:18px; height:18px; cursor:pointer;">
+                        </div>
+                        <div class="settings-row">
+                            <div class="settings-label">
+                                <span class="settings-label-title">Werbe- und Tracker-Filter</span>
+                                <span class="settings-label-desc">Blockiert automatisch lästige Scripte auf Webseiten (Simuliert).</span>
+                            </div>
+                            <input type="checkbox" id="settings-adblock-checkbox" onchange="toggleSettingAdBlock(this.checked)" style="width:18px; height:18px; cursor:pointer;">
+                        </div>
+                    </div>
+
+                    <!-- Systemdaten zurücksetzen -->
+                    <div class="settings-section" style="border-color: var(--danger-color);">
+                        <div class="settings-title" style="color: var(--danger-color);">
+                            <span>Gefahrenzone / Daten löschen</span>
+                        </div>
+                        <div class="settings-row">
+                            <div class="settings-label">
+                                <span class="settings-label-title" style="color: var(--danger-color);">Werkseinstellungen</span>
+                                <span class="settings-label-desc">Löscht sämtliche Cookies, Lesezeichen, Notizen, Verlauf und setzt alles zurück.</span>
+                            </div>
+                            <button onclick="factoryResetBrowser()" style="background-color: var(--danger-color); color: white; border-color: var(--danger-color); font-weight:600;">Zurücksetzen</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            // Set values
+            document.getElementById('settings-se-select').value = settings.searchEngine;
+            document.getElementById('settings-restore-checkbox').checked = settings.restoreSession;
+            document.getElementById('settings-adblock-checkbox').checked = settings.adBlockEnabled;
+            
+            // Highlight active visual theme btn
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                if (btn.getAttribute('data-theme-name') === settings.theme) {
+                    btn.classList.add('active');
+                }
+            });
+
+        } else if (appName === 'about') {
+            // -- ABOUT SCREEN --
+            parentContainer.innerHTML = `
+                <div class="about-layout">
+                    <div class="about-card">
+                        <div style="font-size: 54px;">⚙️</div>
+                        <h2 style="font-size:24px; font-weight:800;">AeroGrey Web-Browser</h2>
+                        <span style="font-size:12px; color:var(--text-secondary); background:var(--bg-primary); padding: 4px 10px; border-radius: 20px;">v1.4.0 (Stabile Version)</span>
+                        
+                        <p style="font-size:13.5px; line-height:1.6; text-align: left; margin-top: 10px;">
+                            <strong>AeroGrey</strong> ist ein vollwertiger Web-Browser, der in einer einzigen, autarken HTML-Datei läuft. Entwickelt für hohe Unabhängigkeit, besitzt AeroGrey ein tief in die <strong>lokalen Browser-Cookies</strong> integriertes Konfigurationssystem und bietet nützliche Tools direkt out-of-the-box.
+                        </p>
+
+                        <div style="border-top:1px solid var(--border-color); padding-top:15px; text-align:left;">
+                            <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:8px;">Einschränkungen von Web-Iframes (Info)</h4>
+                            <p style="font-size:12px; line-height:1.5; color: var(--text-secondary);">
+                                Einige Websites (wie Google, YouTube oder GitHub) verbieten Sicherheitsrichtlinien-bedingt (<span style="font-family:monospace; background:var(--bg-primary); padding:1px 3px;">X-Frame-Options: SAMEORIGIN</span>) das Laden innerhalb eines HTML-Iframes. 
+                                <br><br>
+                                <strong>Lösung:</strong> Du kannst dieses Sicherheitslimit umgehen, indem du eine Browser-Erweiterung wie <em>"Ignore X-Frame-Options Header"</em> in deinem echten Browser installierst. Damit lässt AeroGrey absolut JEDE Website direkt im Tab zu!
+                            </p>
+                        </div>
+
+                        <div style="border-top:1px solid var(--border-color); padding-top:15px; font-size:11px; color:var(--text-secondary);">
+                            <span>Entwickelt im modern minimalistischen Graudesign.</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    // === NEW TAB ACTION FUNCTIONS ===
+    function handleNewTabSearch(e) {
+        if (e.key === 'Enter') {
+            const val = e.target.value.trim();
+            if (!val) return;
+
+            let searchUrl = '';
+            const query = encodeURIComponent(val);
+            if (settings.searchEngine === 'google') searchUrl = `https://www.google.com/search?q=${query}`;
+            else if (settings.searchEngine === 'duckduckgo') searchUrl = `https://duckduckgo.com/?q=${query}`;
+            else if (settings.searchEngine === 'bing') searchUrl = `https://www.bing.com/search?q=${query}`;
+            else if (settings.searchEngine === 'ecosia') searchUrl = `https://www.ecosia.org/search?q=${query}`;
+            else searchUrl = `https://www.google.com/search?q=${query}`;
+
+            navigateActiveTab(searchUrl);
+        }
+    }
+
+    function renderSpeedDials(tabId) {
+        const grid = document.getElementById(`dial-grid-${tabId}`);
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        speedDials.forEach((dial, idx) => {
+            const card = document.createElement('div');
+            card.className = 'speed-dial-card';
+            
+            // On click load dial
+            card.setAttribute('onclick', `navigateActiveTab('${dial.url}', '${dial.name}')`);
+
+            let initial = dial.name.charAt(0).toUpperCase();
+            card.innerHTML = `
+                <div class="dial-icon-circle">${initial}</div>
+                <div class="dial-title">${dial.name}</div>
+                <span class="dial-delete" onclick="deleteSpeedDial(${idx}, '${tabId}', event)">&times;</span>
+            `;
+            grid.appendChild(card);
+        });
+
+        // Add "Add Dial" trigger card
+        const addCard = document.createElement('div');
+        addCard.className = 'speed-dial-card';
+        addCard.setAttribute('onclick', `openAddDialModal()`);
+        addCard.style.borderStyle = 'dashed';
+        addCard.style.opacity = '0.7';
+        addCard.innerHTML = `
+            <div class="dial-icon-circle" style="background: none; border: 2px dashed var(--border-color);">+</div>
+            <div class="dial-title" style="font-weight: bold;">Hinzufügen</div>
+        `;
+        grid.appendChild(addCard);
+    }
+
+    let activeModalTabId = null;
+    function openAddDialModal() {
+        activeModalTabId = activeTabId;
+        openModal('add-dial-modal');
+    }
+
+    function saveNewSpeedDial() {
+        const name = document.getElementById('dial-name-input').value.trim();
+        let url = document.getElementById('dial-url-input').value.trim();
+
+        if (!name || !url) {
+            alert("Sowohl Name als auch URL müssen ausgefüllt sein!");
+            return;
+        }
+
+        if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('local://')) {
+            url = 'https://' + url;
+        }
+
+        speedDials.push({ name, url });
+        saveSettingsToStorage();
+        closeModal('add-dial-modal');
+
+        // Reset inputs
+        document.getElementById('dial-name-input').value = '';
+        document.getElementById('dial-url-input').value = '';
+
+        // Re-render speed dials in active tab
+        if (activeModalTabId) {
+            renderSpeedDials(activeModalTabId);
+        }
+    }
+
+    function deleteSpeedDial(idx, tabId, e) {
+        if (e) e.stopPropagation(); // Stop navigation
+        speedDials.splice(idx, 1);
+        saveSettingsToStorage();
+        renderSpeedDials(tabId);
+    }
+
+    // === TODO LIST COMPONENT ===
+    function renderTodos(tabId) {
+        const list = document.getElementById(`todo-list-${tabId}`);
+        if (!list) return;
+        list.innerHTML = '';
+
+        const todos = JSON.parse(localStorage.getItem('b_todos')) || [
+            { text: 'AeroGrey kennenlernen', done: true },
+            { text: 'Eine Website ansurfen', done: false },
+            { text: 'Notiz im Editor erstellen', done: false }
+        ];
+
+        if (todos.length === 0) {
+            list.innerHTML = `<li style="font-size:11px; color:var(--text-secondary); text-align:center; padding: 10px 0;">Keine ausstehenden Aufgaben.</li>`;
+            return;
+        }
+
+        todos.forEach((todo, idx) => {
+            const li = document.createElement('li');
+            li.className = `todo-item ${todo.done ? 'done' : ''}`;
+            li.innerHTML = `
+                <input type="checkbox" ${todo.done ? 'checked' : ''} onchange="toggleTodoStatus(${idx}, '${tabId}')">
+                <span class="todo-item-text">${todo.text}</span>
+                <span class="todo-item-delete" onclick="deleteTodo(${idx}, '${tabId}')">&times;</span>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    function addNewTodo(tabId) {
+        const input = document.getElementById(`todo-input-${tabId}`);
+        const text = input.value.trim();
+        if (!text) return;
+
+        const todos = JSON.parse(localStorage.getItem('b_todos')) || [];
+        todos.push({ text: text, done: false });
+        localStorage.setItem('b_todos', JSON.stringify(todos));
+        
+        input.value = '';
+        
+        // Refresh all open tab's todo lists
+        tabs.forEach(t => {
+            if (t.url === 'local://newtab') renderTodos(t.id);
+        });
+    }
+
+    function toggleTodoStatus(idx, tabId) {
+        const todos = JSON.parse(localStorage.getItem('b_todos')) || [];
+        if (todos[idx]) {
+            todos[idx].done = !todos[idx].done;
+            localStorage.setItem('b_todos', JSON.stringify(todos));
+        }
+        
+        // Refresh all todo displays
+        tabs.forEach(t => {
+            if (t.url === 'local://newtab') renderTodos(t.id);
+        });
+    }
+
+    function deleteTodo(idx, tabId) {
+        const todos = JSON.parse(localStorage.getItem('b_todos')) || [];
+        todos.splice(idx, 1);
+        localStorage.setItem('b_todos', JSON.stringify(todos));
+
+        tabs.forEach(t => {
+            if (t.url === 'local://newtab') renderTodos(t.id);
+        });
+    }
+
+    // === SCRATCHPAD AUTO-SAVE ===
+    function saveScratchpad(tabId) {
+        const value = document.getElementById(`scratch-${tabId}`).value;
+        localStorage.setItem('b_scratchpad_data', value);
+        
+        // Sync writing with other open tabs scratchpad in real time
+        tabs.forEach(t => {
+            if (t.id !== tabId && t.url === 'local://newtab') {
+                const element = document.getElementById(`scratch-${t.id}`);
+                if (element) element.value = value;
+            }
+        });
+    }
+
+    // === NOTES APP CONTROLLER ===
+    function renderNotesList(tabId, filterStr = '') {
+        const container = document.getElementById(`note-list-${tabId}`);
+        if (!container) return;
+        container.innerHTML = '';
+
+        const activeNoteId = window[`active_note_id_${tabId}`] || null;
+
+        const filtered = notes.filter(n => n.title.toLowerCase().includes(filterStr.toLowerCase()) || n.content.toLowerCase().includes(filterStr.toLowerCase()));
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<span style="font-size:11px; color:var(--text-secondary); text-align:center; padding: 10px;">Keine Notizen gefunden</span>`;
+            return;
+        }
+
+        filtered.forEach(note => {
+            const item = document.createElement('div');
+            item.className = `note-item ${activeNoteId === note.id ? 'active' : ''}`;
+            item.setAttribute('onclick', `loadNoteIntoEditor('${note.id}', '${tabId}')`);
+            item.innerHTML = `
+                <div class="note-item-title">${note.title || 'Unbenannt'}</div>
+                <div class="note-item-date">${note.date}</div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    function loadNoteIntoEditor(noteId, tabId) {
+        window[`active_note_id_${tabId}`] = noteId;
+        const note = notes.find(n => n.id === noteId);
+        
+        if (note) {
+            document.getElementById(`note-title-${tabId}`).value = note.title;
+            document.getElementById(`note-body-${tabId}`).value = note.content;
+            document.getElementById(`note-char-count-${tabId}`).innerText = `Zeichen: ${note.content.length}`;
+        } else {
+            document.getElementById(`note-title-${tabId}`).value = '';
+            document.getElementById(`note-body-${tabId}`).value = '';
+            document.getElementById(`note-char-count-${tabId}`).innerText = `Zeichen: 0`;
+        }
+
+        // Re-highlight list
+        renderNotesList(tabId, document.getElementById(`note-search-${tabId}`).value);
+    }
+
+    function createNewNote(tabId) {
+        const newId = 'note-' + Date.now();
+        const dateStr = new Date().toLocaleDateString('de-DE');
+        
+        const newNote = {
+            id: newId,
+            title: 'Neue Notiz',
+            content: '',
+            date: dateStr
+        };
+
+        notes.unshift(newNote);
+        saveSettingsToStorage();
+        
+        loadNoteIntoEditor(newId, tabId);
+    }
+
+    function saveCurrentNote(tabId) {
+        const noteId = window[`active_note_id_${tabId}`];
+        if (!noteId) return;
+
+        const title = document.getElementById(`note-title-${tabId}`).value;
+        const content = document.getElementById(`note-body-${tabId}`).value;
+        
+        const noteIndex = notes.findIndex(n => n.id === noteId);
+        if (noteIndex !== -1) {
+            notes[noteIndex].title = title || 'Unbenannte Notiz';
+            notes[noteIndex].content = content;
+            notes[noteIndex].date = new Date().toLocaleDateString('de-DE');
+            
+            document.getElementById(`note-char-count-${tabId}`).innerText = `Zeichen: ${content.length}`;
+            saveSettingsToStorage();
+            
+            // Re-render list silently to keep name in sync
+            renderNotesList(tabId, document.getElementById(`note-search-${tabId}`).value);
+        }
+    }
+
+    function deleteCurrentNote(tabId) {
+        const noteId = window[`active_note_id_${tabId}`];
+        if (!noteId) return;
+
+        if (confirm("Möchtest du diese Notiz wirklich dauerhaft löschen?")) {
+            notes = notes.filter(n => n.id !== noteId);
+            saveSettingsToStorage();
+
+            window[`active_note_id_${tabId}`] = notes.length > 0 ? notes[0].id : null;
+            
+            if (window[`active_note_id_${tabId}`]) {
+                loadNoteIntoEditor(window[`active_note_id_${tabId}`], tabId);
+            } else {
+                document.getElementById(`note-title-${tabId}`).value = '';
+                document.getElementById(`note-body-${tabId}`).value = '';
+                document.getElementById(`note-char-count-${tabId}`).innerText = `Zeichen: 0`;
+                renderNotesList(tabId);
+            }
+        }
+    }
+
+    function filterNotes(tabId) {
+        const filterStr = document.getElementById(`note-search-${tabId}`).value;
+        renderNotesList(tabId, filterStr);
+    }
+
+    function downloadNote(tabId) {
+        const noteId = window[`active_note_id_${tabId}`];
+        if (!noteId) return;
+
+        const note = notes.find(n => n.id === noteId);
+        if (note) {
+            const blob = new Blob([note.content], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${note.title || 'unbenannt'}.txt`;
+            link.click();
+        }
+    }
+
+    // === CODE PLAYGROUND COMPILER ===
+    function runPlayground(tabId) {
+        const html = document.getElementById(`play-html-${tabId}`).value;
+        const css = document.getElementById(`play-css-${tabId}`).value;
+        const js = document.getElementById(`play-js-${tabId}`).value;
+
+        const iframe = document.getElementById(`play-preview-${tabId}`);
+        if (!iframe) return;
+
+        // Build composite document docsrc string
+        const compositeDoc = `
+            <!DOCTYPE html>
+            <html lang="de">
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    ${css}
+                </style>
+            </head>
+            <body>
+                ${html}
+                <script>
+                    try {
+                        ${js}
+                    } catch(err) {
+                        document.body.innerHTML += '<div style="color:red; background:#fee; border:1px solid red; padding:10px; margin-top:20px; font-family:monospace; font-size:12px;">JavaScript Error: ' + err.message + '</div>';
+                    }
+                <\/script>
+            </body>
+            </html>
+        `;
+
+        iframe.srcdoc = compositeDoc;
+    }
+
+    // === SCIENTIFIC CALCULATOR LOGIC ===
+    function handleCalcPress(tabId, value) {
+        const state = window[`calc_state_${tabId}`];
+        if (!state) return;
+
+        const displayFormula = document.getElementById(`calc-formula-${tabId}`);
+        const displayOutput = document.getElementById(`calc-output-${tabId}`);
+
+        if (value === 'C') {
+            state.formula = '';
+            state.current = '0';
+            state.isEvaluated = false;
+        } else if (value === '=') {
+            try {
+                // Safely evaluate standard mathematical statements using simple parse evaluation
+                let mathStr = state.formula + state.current;
+                
+                // Replace comma for math evaluation
+                mathStr = mathStr.replace(/,/g, '.');
+                
+                // Evaluate formula
+                let result = eval(mathStr);
+                
+                // Float precision cleanup
+                if (result.toString().includes('.')) {
+                    result = parseFloat(result.toFixed(8));
+                }
+
+                state.formula = '';
+                state.current = result.toString().replace(/\./g, ',');
+                state.isEvaluated = true;
+            } catch(e) {
+                state.current = 'Fehler';
+                state.isEvaluated = true;
+            }
+        } else if (value === 'sqrt') {
+            try {
+                let num = parseFloat(state.current.replace(/,/g, '.'));
+                if (num < 0) throw new Error();
+                state.current = Math.sqrt(num).toString().replace(/\./g, ',');
+                state.isEvaluated = true;
+            } catch(e) {
+                state.current = 'Fehler';
+                state.isEvaluated = true;
+            }
+        } else if (value === 'pow') {
+            try {
+                let num = parseFloat(state.current.replace(/,/g, '.'));
+                state.current = Math.pow(num, 2).toString().replace(/\./g, ',');
+                state.isEvaluated = true;
+            } catch(e) {
+                state.current = 'Fehler';
+                state.isEvaluated = true;
+            }
+        } else if (value === '+/-') {
+            if (state.current !== '0' && state.current !== 'Fehler') {
+                if (state.current.startsWith('-')) {
+                    state.current = state.current.substring(1);
+                } else {
+                    state.current = '-' + state.current;
+                }
+            }
+        } else if (['+', '-', '*', '/'].includes(value)) {
+            if (state.isEvaluated) {
+                state.formula = state.current.replace(/,/g, '.') + ' ' + value + ' ';
+                state.isEvaluated = false;
+            } else {
+                state.formula += state.current.replace(/,/g, '.') + ' ' + value + ' ';
+            }
+            state.current = '0';
+        } else {
+            // Numbers & commas
+            if (state.isEvaluated || state.current === '0') {
+                state.current = value === '.' ? '0,' : value;
+                state.isEvaluated = false;
+            } else {
+                if (value === '.') {
+                    if (!state.current.includes(',')) {
+                        state.current += ',';
+                    }
+                } else {
+                    state.current += value;
+                }
+            }
+        }
+
+        // Render values
+        displayFormula.innerText = state.formula;
+        displayOutput.innerText = state.current;
+    }
+
+    // === RETRO SNAKE ARCADE GAME ENGINE ===
+    function initSnakeGame(tabId) {
+        const canvas = document.getElementById(`canvas-${tabId}`);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        
+        const gridVal = 20;
+        let count = 0;
+        let score = 0;
+        let highscore = parseInt(getCookie('b_snake_high')) || 0;
+        
+        document.getElementById(`high-${tabId}`).innerText = highscore;
+
+        let snake = {
+            x: 160,
+            y: 160,
+            dx: gridVal,
+            dy: 0,
+            cells: [],
+            maxCells: 4
+        };
+
+        let apple = {
+            x: 320,
+            y: 320
+        };
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min)) + min;
+        }
+
+        function resetApple() {
+            apple.x = getRandomInt(0, 20) * gridVal;
+            apple.y = getRandomInt(0, 20) * gridVal;
+        }
+
+        // Active loop tracker
+        let gameLoopId = null;
+
+        function loop() {
+            // Verify tab is still open and running
+            const activeTabCheck = tabs.find(t => t.id === tabId);
+            if (!activeTabCheck || activeTabCheck.url !== 'local://snake') {
+                cancelAnimationFrame(gameLoopId);
+                return;
+            }
+
+            gameLoopId = requestAnimationFrame(loop);
+
+            if (++count < 6) { // slowdown multiplier to ease gameplay
+                return;
+            }
+            count = 0;
+
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+
+            // Draw grid guidelines
+            ctx.strokeStyle = '#111';
+            for (let i = 0; i < canvas.width; i += gridVal) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // Move snake
+            snake.x += snake.dx;
+            snake.y += snake.dy;
+
+            // Border wraps
+            if (snake.x < 0) snake.x = canvas.width - gridVal;
+            else if (snake.x >= canvas.width) snake.x = 0;
+            
+            if (snake.y < 0) snake.y = canvas.height - gridVal;
+            else if (snake.y >= canvas.height) snake.y = 0;
+
+            // Keep track of cells
+            snake.cells.unshift({x: snake.x, y: snake.y});
+            if (snake.cells.length > snake.maxCells) {
+                snake.cells.pop();
+            }
+
+            // Draw Apple
+            ctx.fillStyle = '#ff5f56';
+            ctx.fillRect(apple.x, apple.y, gridVal-1, gridVal-1);
+
+            // Draw Snake cells
+            ctx.fillStyle = '#aaaaaa';
+            snake.cells.forEach(function(cell, index) {
+                if (index === 0) {
+                    ctx.fillStyle = '#ffffff'; // Head
+                } else {
+                    ctx.fillStyle = '#888888'; // Body
+                }
+                ctx.fillRect(cell.x, cell.y, gridVal-1, gridVal-1);
+
+                // Collision eat apple
+                if (cell.x === apple.x && cell.y === apple.y) {
+                    snake.maxCells++;
+                    score++;
+                    playTone(660, 0.08); // Quick bite beep sound
+                    document.getElementById(`score-${tabId}`).innerText = score;
+                    
+                    if (score > highscore) {
+                        highscore = score;
+                        setCookie('b_snake_high', highscore.toString());
+                        document.getElementById(`high-${tabId}`).innerText = highscore;
+                    }
+                    resetApple();
+                }
+
+                // Self collision checking
+                for (let i = index + 1; i < snake.cells.length; i++) {
+                    if (cell.x === snake.cells[i].x && cell.y === snake.cells[i].y) {
+                        playTone(150, 0.35); // Fail buzz sound
+                        // Game Over
+                        cancelAnimationFrame(gameLoopId);
+                        document.getElementById(`game-over-banner-${tabId}`).style.display = 'flex';
+                    }
+                }
+            });
+        }
+
+        // Direct key mapping for layout controls
+        const handleKeys = function(e) {
+            // Prevent scrolling on arrow keys inside game
+            if([37, 38, 39, 40, 32].indexOf(e.keyCode) > -1) {
+                e.preventDefault();
+            }
+
+            if ((e.keyCode === 37 || e.keyCode === 65) && snake.dx === 0) { // Left / A
+                snake.dx = -gridVal;
+                snake.dy = 0;
+            }
+            else if ((e.keyCode === 38 || e.keyCode === 87) && snake.dy === 0) { // Up / W
+                snake.dy = -gridVal;
+                snake.dx = 0;
+            }
+            else if ((e.keyCode === 39 || e.keyCode === 68) && snake.dx === 0) { // Right / D
+                snake.dx = gridVal;
+                snake.dy = 0;
+            }
+            else if ((e.keyCode === 40 || e.keyCode === 83) && snake.dy === 0) { // Down / S
+                snake.dy = gridVal;
+                snake.dx = 0;
+            }
+        };
+
+        document.addEventListener('keydown', handleKeys);
+        window[`snake_keys_${tabId}`] = handleKeys; // Save pointer to unbind if closed/navigated
+        
+        // Start loop
+        resetApple();
+        gameLoopId = requestAnimationFrame(loop);
+    }
+
+    function restartSnakeGame(tabId) {
+        document.getElementById(`game-over-banner-${tabId}`).style.display = 'none';
+        document.getElementById(`score-${tabId}`).innerText = '0';
+        
+        // Unbind previous keyboard event handlers if we restart to avoid stacking
+        if (window[`snake_keys_${tabId}`]) {
+            document.removeEventListener('keydown', window[`snake_keys_${tabId}`]);
+        }
+        
+        initSnakeGame(tabId);
+    }
+
+    // === COOKIE INSPECTOR COMPONENT ===
+    function renderCookieInspector(tabId) {
+        const tbody = document.getElementById(`cookie-tbody-${tabId}`);
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const activeCookies = getAllCookies();
+        const keys = Object.keys(activeCookies);
+
+        if (keys.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color: var(--text-secondary);">Keine Cookies vorhanden.</td></tr>`;
+            return;
+        }
+
+        keys.forEach(key => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-family:monospace; font-weight:600;">${key}</td>
+                <td>
+                    <input type="text" value="${activeCookies[key]}" id="c-edit-${tabId}-${key}" style="width:100%; border:none; background:none; padding:4px;" onchange="updateCookieValue('${key}', this.value, '${tabId}')">
+                </td>
+                <td style="text-align:center;">
+                    <button onclick="deleteCookieAction('${key}', '${tabId}')" style="background-color:var(--danger-color); color:white; border-color:var(--danger-color); padding: 2px 6px; font-size:11px;">Entfernen</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function addCustomCookie(tabId) {
+        const name = document.getElementById(`c-name-${tabId}`).value.trim();
+        const value = document.getElementById(`c-val-${tabId}`).value.trim();
+
+        if (!name || !value) {
+            alert("Sowohl Cookie-Name als auch Inhalt werden benötigt!");
+            return;
+        }
+
+        setCookie(name, value, 30); // 30 Days expiration
+        
+        // Reset Inputs
+        document.getElementById(`c-name-${tabId}`).value = '';
+        document.getElementById(`c-val-${tabId}`).value = '';
+
+        renderCookieInspector(tabId);
+        updateStatusText(`Cookie '${name}' hinzugefügt!`);
+    }
+
+    function updateCookieValue(key, value, tabId) {
+        setCookie(key, value, 30);
+        renderCookieInspector(tabId);
+        updateStatusText(`Cookie '${key}' erfolgreich geändert!`);
+    }
+
+    function deleteCookieAction(key, tabId) {
+        deleteCookie(key);
+        renderCookieInspector(tabId);
+        updateStatusText(`Cookie '${key}' wurde gelöscht.`);
+    }
+
+    function clearAllBrowserCookies(tabId) {
+        if (confirm("Möchtest du wirklich alle Cookies für diese Seite löschen? Deine Einstellungen gehen verloren!")) {
+            const activeCookies = getAllCookies();
+            Object.keys(activeCookies).forEach(key => deleteCookie(key));
+            renderCookieInspector(tabId);
+            updateStatusText("Alle Cookies gelöscht.");
+        }
+    }
+
+    // === BROWSER HISTORY MANAGER DISPLAY ===
+    function renderHistoryManager(tabId) {
+        const container = document.getElementById(`history-manager-list-${tabId}`);
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (history.length === 0) {
+            container.innerHTML = `<span style="font-size:12px; color:var(--text-secondary); text-align:center; padding: 20px;">Kein Verlauf vorhanden.</span>`;
+            return;
+        }
+
+        history.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'data-row';
+            row.innerHTML = `
+                <div class="data-info">
+                    <span style="font-size: 11px; color: var(--text-secondary);">${item.time}</span>
+                    <strong style="font-size:13px; cursor:pointer;" onclick="navigateActiveTab('${item.url}')">${item.title}</strong>
+                    <span style="font-size:11px; color: var(--text-secondary); overflow:hidden; text-overflow:ellipsis; max-width:260px;">(${item.url})</span>
+                </div>
+                <button onclick="deleteHistoryItem(${idx}, '${tabId}')" style="background:none; border:none; color:var(--text-secondary);">&times;</button>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function deleteHistoryItem(idx, tabId) {
+        history.splice(idx, 1);
+        saveSettingsToStorage();
+        renderHistoryManager(tabId);
+    }
+
+    function clearHistoryManager(tabId) {
+        if (confirm("Gesamten Verlauf wirklich löschen?")) {
+            clearGlobalHistory();
+            renderHistoryManager(tabId);
+        }
+    }
+
+    // === BOOKMARKS MANAGER DISPLAY ===
+    function renderBookmarksManager(tabId) {
+        const container = document.getElementById(`bookmarks-manager-list-${tabId}`);
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (bookmarks.length === 0) {
+            container.innerHTML = `<span style="font-size:12px; color:var(--text-secondary); text-align:center; padding: 20px;">Keine Favoriten vorhanden.</span>`;
+            return;
+        }
+
+        bookmarks.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'data-row';
+            row.innerHTML = `
+                <div class="data-info">
+                    <strong style="font-size:13px; cursor:pointer;" onclick="navigateActiveTab('${item.url}')">${item.name}</strong>
+                    <span style="font-size:11px; color: var(--text-secondary);">(${item.url})</span>
+                </div>
+                <button onclick="deleteBookmarkItem(${idx}, '${tabId}')" style="background:none; border:none; color:var(--text-secondary);">&times;</button>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function deleteBookmarkItem(idx, tabId) {
+        bookmarks.splice(idx, 1);
+        saveSettingsToStorage();
+        renderBookmarksManager(tabId);
+        renderBookmarksBar();
+        updateBookmarkStarUI(document.getElementById('url-input').value);
+    }
+
+    // === SETTINGS PANEL CHANGERS ===
+    function changeSearchEngine(value) {
+        settings.searchEngine = value;
+        saveSettingsToStorage();
+        updateStatusText(`Suchmaschine auf ${value.toUpperCase()} geändert.`);
+    }
+
+    function changeHomepageUrl(value) {
+        if (value) {
+            settings.homepage = value;
+            saveSettingsToStorage();
+            updateStatusText(`Startseite auf ${value} geändert.`);
+        }
+    }
+
+    function toggleSettingRestoreSession(checked) {
+        settings.restoreSession = checked;
+        saveSettingsToStorage();
+    }
+
+    function toggleSettingAdBlock(checked) {
+        settings.adBlockEnabled = checked;
+        saveSettingsToStorage();
+        updateAdblockUI();
+    }
+
+    function factoryResetBrowser() {
+        if (confirm("Möchtest du AeroGrey wirklich auf Werkseinstellungen zurücksetzen? Alle Lesezeichen, Einstellungen und Notizen werden permanent gelöscht!")) {
+            // Delete cookies
+            deleteCookie('b_theme');
+            deleteCookie('b_search');
+            deleteCookie('b_home');
+            deleteCookie('b_adblock');
+            deleteCookie('b_cookies');
+            deleteCookie('b_session');
+            deleteCookie('b_zoom');
+            deleteCookie('b_sidebar');
+            deleteCookie('b_bookmarks_backup');
+            deleteCookie('b_snake_high');
+
+            // Clear localStorage
+            localStorage.clear();
+
+            // Force Reload
+            window.location.reload();
+        }
+    }
+</script>
+</body>
+</html>
